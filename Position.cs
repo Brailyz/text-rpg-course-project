@@ -1,6 +1,6 @@
 ﻿using System;
 
-namespace Lab04
+namespace Lab05
 {
     internal struct Position
     {
