@@ -1,5 +1,7 @@
 #include "Potion.hpp"
 
+#include "GameExceptions.hpp"
+
 #include <iostream>
 
 Potion::Potion()
@@ -19,7 +21,7 @@ Potion::Potion(const std::string& name, const std::string& description,
     std::cout << "[Potion] parameterized constructor: heals " << m_healAmount << '\n';
 }
 
-Potion::~Potion()
+Potion::~Potion() noexcept
 {
     std::cout << "[Potion] destructor: " << m_name << '\n';
 }
@@ -50,6 +52,27 @@ std::unique_ptr<BaseItem> Potion::Clone() const
 std::string Potion::GetTypeName() const
 {
     return "Potion";
+}
+
+std::int32_t Potion::GetPrice() const
+{
+    return m_healAmount * PRICE_PER_HEAL;
+}
+
+bool Potion::IsSold() const
+{
+    return m_sold;
+}
+
+void Potion::Sell(std::string_view buyer)
+{
+    if (m_sold)
+    {
+        throw ItemAlreadySoldException{ m_name };
+    }
+
+    m_sold = true;
+    std::cout << m_name << " sold to " << buyer << " for " << GetPrice() << " gold\n";
 }
 
 void Potion::SetEffectPower(std::int32_t power)
