@@ -1,5 +1,4 @@
 #pragma once
-
 #include <cstddef>
 #include <cstdint>
 #include <memory>
@@ -27,14 +26,17 @@ protected:
 public:
     BaseItem();
     BaseItem(const std::string& name, const std::string& description);
-
-    virtual ~BaseItem();
+    virtual ~BaseItem() noexcept;
 
     virtual void Use() const = 0;
     [[nodiscard]] virtual std::unique_ptr<BaseItem> Clone() const = 0;
     [[nodiscard]] virtual std::string GetTypeName() const = 0;
-
     virtual void Describe() const;
+
+    [[nodiscard]] std::string GetCategory() const
+    {
+        return "generic item";
+    }
 
     [[nodiscard]] const std::string& GetName() const;
     [[nodiscard]] const std::string& GetDescription() const;
