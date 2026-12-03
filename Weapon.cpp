@@ -1,5 +1,7 @@
 #include "Weapon.hpp"
 
+#include "GameExceptions.hpp"
+
 #include <iostream>
 #include <utility>
 
@@ -46,7 +48,7 @@ Weapon::Weapon(Weapon&& other) noexcept
     std::cout << "[Weapon] move constructor\n";
 }
 
-Weapon::~Weapon()
+Weapon::~Weapon() noexcept
 {
     std::cout << "[Weapon] destructor: " << m_name << '\n';
 }
@@ -115,6 +117,27 @@ std::unique_ptr<BaseItem> Weapon::Clone() const
 std::string Weapon::GetTypeName() const
 {
     return "Weapon";
+}
+
+std::int32_t Weapon::GetPrice() const
+{
+    return m_damage * PRICE_PER_DAMAGE;
+}
+
+bool Weapon::IsSold() const
+{
+    return m_sold;
+}
+
+void Weapon::Sell(std::string_view buyer)
+{
+    if (m_sold)
+    {
+        throw ItemAlreadySoldException{ m_name };
+    }
+
+    m_sold = true;
+    std::cout << m_name << " sold to " << buyer << " for " << GetPrice() << " gold\n";
 }
 
 void Weapon::SetEffectPower(std::int32_t power)

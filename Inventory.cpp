@@ -1,8 +1,10 @@
 #include "Inventory.hpp"
 
 #include "Character.hpp"
+#include "GameExceptions.hpp"
 
 #include <iostream>
+#include <stdexcept>
 #include <utility>
 
 Inventory::Inventory(const Character& owner)
@@ -14,7 +16,7 @@ Inventory::Inventory(const Character& owner)
     std::cout << "Inventory has been created\n";
 }
 
-Inventory::~Inventory()
+Inventory::~Inventory() noexcept
 {
     std::cout << "Destroying inventory...\n";
 }
@@ -22,7 +24,6 @@ Inventory::~Inventory()
 void Inventory::Resize()
 {
     const auto newCapacity = m_capacity * 2;
-
     auto newItems = std::make_unique<std::shared_ptr<BaseItem>[]>(newCapacity);
 
     for (std::int32_t i = 0; i < m_size; ++i)
@@ -38,14 +39,12 @@ void Inventory::AddItem(const std::shared_ptr<BaseItem>& item)
 {
     if (item == nullptr)
     {
-        std::cout << "Can't add empty item\n";
-        return;
+        throw std::invalid_argument{ "Can't add empty item" };
     }
 
     if (HasItem(item.get()))
     {
-        std::cout << "Can't add item again: " << item->GetName() << '\n';
-        return;
+        throw DuplicateItemException{ item->GetName() };
     }
 
     if (m_size >= m_capacity)
@@ -61,6 +60,11 @@ void Inventory::AddItem(const std::shared_ptr<BaseItem>& item)
 
 void Inventory::RemoveItem(const BaseItem* item)
 {
+    if (item == nullptr)
+    {
+        throw std::invalid_argument{ "Can't remove empty item" };
+    }
+
     for (std::int32_t i = 0; i < m_size; ++i)
     {
         if (m_items[i].get() == item)
@@ -78,19 +82,22 @@ void Inventory::RemoveItem(const BaseItem* item)
         }
     }
 
-    std::cout << "The item is missing from the inventory\n";
+    throw ItemNotInInventoryException{ item->GetName() };
 }
 
-bool Inventory::UseItem(const BaseItem* item) const
+void Inventory::UseItem(const BaseItem* item) const
 {
+    if (item == nullptr)
+    {
+        throw std::invalid_argument{ "Can't use empty item" };
+    }
+
     if (!HasItem(item))
     {
-        std::cout << "Item cannot be used: it is not in the inventory\n";
-        return false;
+        throw ItemNotInInventoryException{ item->GetName() };
     }
 
     item->Use();
-    return true;
 }
 
 void Inventory::ShowItems() const

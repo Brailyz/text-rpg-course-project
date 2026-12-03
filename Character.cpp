@@ -1,22 +1,27 @@
 #include "Character.hpp"
 
+#include "DamagePolicies.hpp"
+#include "GameExceptions.hpp"
+
+#include <algorithm>
 #include <iostream>
+#include <stdexcept>
+#include <utility>
 
 Character::Character(const std::string& name, std::int32_t health, std::int32_t maxHealth)
     : m_name{ name }
     , m_health{ health }
     , m_maxHealth{ maxHealth }
     , m_inventory{ *this }
+    , m_policy{ std::make_unique<NoProtection>() }
 {
-    if (maxHealth <= 0 || health <= 0)
+    if (maxHealth <= 0 || health <= 0 || health > maxHealth)
     {
-        std::cout << "Health must be positive\n";
-        m_maxHealth = 1;
-        m_health = 1;
+        throw InvalidHealthException{ health, maxHealth };
     }
 }
 
-Character::~Character()
+Character::~Character() noexcept
 {
     std::cout << "Destroying character: " << m_name << '\n';
 }
@@ -40,18 +45,24 @@ void Character::TakeDamage(std::int32_t damage)
 {
     if (damage < 0)
     {
-        std::cout << "Damage must be positive\n";
-        return;
+        throw InvalidDamageException{ damage };
     }
 
-    m_health -= damage;
+    const auto realDamage = m_policy->Reduce(damage);
+    m_health = std::max(0, m_health - realDamage);
 
-    if (m_health < 0)
+    std::cout << m_name << " takes damage: " << damage << " -> " << realDamage
+        << " (" << m_policy->GetName() << "), health " << m_health << '\n';
+}
+
+void Character::SetDamagePolicy(std::unique_ptr<IDamagePolicy> policy)
+{
+    if (policy == nullptr)
     {
-        m_health = 0;
+        throw std::invalid_argument{ "Damage policy must not be empty" };
     }
 
-    std::cout << m_name << " takes damage: " << damage << '\n';
+    m_policy = std::move(policy);
 }
 
 void Character::AddItem(const std::shared_ptr<BaseItem>& item)
@@ -68,14 +79,11 @@ void Character::UseItem(const std::shared_ptr<BaseItem>& item)
 {
     if (item == nullptr)
     {
-        std::cout << "Can't use empty item\n";
-        return;
+        throw std::invalid_argument{ "Can't use empty item" };
     }
 
-    if (m_inventory.UseItem(item.get()))
-    {
-        m_lastUsedItem = item;
-    }
+    m_inventory.UseItem(item.get());  
+    m_lastUsedItem = item;
 }
 
 void Character::ShowLastUsedItem() const
