@@ -1,13 +1,20 @@
-﻿using System;
+﻿using Lab05;
+using System;
 using System.Xml.Linq;
 
-namespace Lab04
+namespace Lab05
 {
-    internal sealed class Potion : BaseItem
+    internal sealed class Potion : BaseItem, ISellable
     {
+        private const int PricePerHeal = 2;
+
         public int HealAmount { get; private set; }
 
         public ItemEffect Effect { get; }
+
+        public bool IsSold { get; private set; }
+
+        public int Price => HealAmount * PricePerHeal;
 
         public Potion(string name, string description, int healAmount, ItemEffect effect)
             : base(name, description)
@@ -25,12 +32,25 @@ namespace Lab04
 
         public override BaseItem Clone()
         {
-            return ShallowCopy();
+            var copy = (Potion)ShallowCopy();
+            copy.IsSold = false; 
+            return copy;
         }
 
         public override string Describe()
         {
             return $"Зелье {Name} №{InventoryNumber}: лечит {HealAmount}, эффект: {Effect}";
+        }
+
+        public void Sell(string buyer)
+        {
+            if (IsSold)
+            {
+                throw new ItemAlreadySoldException(Name);
+            }
+
+            IsSold = true;
+            Console.WriteLine($"{Name} продан покупателю {buyer} за {Price} золота.");
         }
 
         public void Dilute()
