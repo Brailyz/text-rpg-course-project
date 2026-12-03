@@ -1,12 +1,15 @@
 ﻿#include "Character.hpp"
+#include "DamagePolicies.hpp"
+#include "GameExceptions.hpp"
+#include "ISellable.hpp"
 #include "Potion.hpp"
+#include "QuestItem.hpp"
 #include "Weapon.hpp"
 
 #include <array>
 #include <iostream>
 #include <memory>
 #include <string>
-#include <utility>
 
 namespace
 {
@@ -15,155 +18,186 @@ namespace
         std::cout << "\n===== " << title << " =====\n";
     }
 
-    void DemoConstructors()
+    void SellThroughInterface(ISellable& item, const std::string& buyer)
     {
-        PrintSection("1. Constructors: default, parameterized, copy, move");
-
-        Weapon defaultWeapon;
-        Weapon sword{ "Sword", "Sharp steel blade with a runic edge", 15, ItemEffect{ "Fire", 5 } };
-        Weapon swordCopy{ sword };
-        Weapon swordMoved{ std::move(swordCopy) };
-
-        std::cout << "--- end of scope: destructors run in reverse order ---\n";
+        std::cout << "Price: " << item.GetPrice() << " gold\n";
+        item.Sell(buyer);
     }
 
-    void DemoDeepCopy()
+    void TrySell(BaseItem& item, const std::string& buyer)
     {
-        PrintSection("2. Deep copy: copy constructor and Clone()");
-
-        Weapon original{ "Axe", "Heavy two-handed axe", 20, ItemEffect{ "Ice", 4 } };
-
-        Weapon copy{ original };
-        copy.SetEffectPower(100);
-        std::cout << "Copy changed to 100. Original effect power: " << original.GetEffectPower() << '\n';
-
-        const std::unique_ptr<BaseItem> clone = original.Clone();
-        original.SetEffectPower(50);
-        std::cout << "Original changed to 50. Original / clone:\n";
-        original.Describe();
-        clone->Describe();
-
-        std::cout << "--- end of scope ---\n";
-    }
-
-    void DemoShallowCopy()
-    {
-        PrintSection("3. Shallow copy: effect is shared (shared_ptr)");
-
-        Potion elixir{ "Elixir", "Glowing red liquid", 30, ItemEffect{ "Regeneration", 3 } };
-        Potion elixirCopy{ elixir };
-
-        elixirCopy.SetEffectPower(77);
-        std::cout << "Copy changed to 77, original sees it too:\n";
-        elixir.Describe();
-        std::cout << "use_count = " << elixir.GetEffectUseCount() << '\n';
-
-        std::cout << "--- end of scope ---\n";
-    }
-
-    void DemoAssignment()
-    {
-        PrintSection("4. Assignment: self-assignment check, return *this");
-
-        Weapon a{ "Dagger", "Small and quick", 8, ItemEffect{ "Poison", 2 } };
-        Weapon b;
-        Weapon c{ "Spear", "Long reach", 12, ItemEffect{ "Wind", 1 } };
-
-        b = a;
-        Weapon& alias = a;
-
-        // самоприсваивание
-        a = alias; 
-        b = std::move(c);
-
-        a.SetDescription("Updated").SetDescription("Updated twice");
-        a.Describe();
-
-        std::cout << "--- end of scope ---\n";
-    }
-
-    void DemoVirtualDestructor()
-    {
-        PrintSection("5. Virtual destructor: deleting derived through base pointer");
-
+        auto* sellable = dynamic_cast<ISellable*>(&item);
+        if (sellable == nullptr)
         {
-            std::unique_ptr<BaseItem> item = std::make_unique<Potion>("Mana potion", "Blue and bitter", 10, ItemEffect{ "Focus", 1 });
-
-            std::cout << "--- leaving scope ---\n";
+            throw NotSellableException{ item.GetName() };
         }
 
-        std::cout << "Both ~Potion and ~BaseItem must have run above.\n";
+        sellable->Sell(buyer);
     }
 
-    void DemoStrings(const BaseItem& first, const BaseItem& second)
+    void DemoInterface()
     {
-        PrintSection("7.1 Strings: concatenation, find, substr, compare");
+        PrintSection("1-2. Interface ISellable");
 
-        std::cout << "Title (concatenation): " << first.GetTitle() << '\n';
-        std::cout << "Contains \"runic\" (find): " << std::boolalpha
-            << first.DescriptionContains("runic") << '\n';
-        std::cout << "Short description (substr): " << first.GetShortDescription(12) << '\n';
-        std::cout << "Same name as second (compare): " << first.HasSameName(second) << '\n';
+        Weapon sword{ "Sword", "Sharp steel blade", 15, ItemEffect{ "Fire", 5 } };
+        Potion potion{ "Healing potion", "Restores health", 25, ItemEffect{ "Heal", 2 } };
+
+        SellThroughInterface(sword, "Merchant");
+        SellThroughInterface(potion, "Merchant");
+
+        std::cout << "--- end of scope ---\n";
     }
 
-    void DemoPolymorphism()
+    void DemoBinding()
     {
-        PrintSection("7. Array of unique_ptr, work through base pointer");
+        PrintSection("3-4. Multiple inheritance, early and late binding");
+
+        Weapon sword{ "Runic sword", "A sword with a runic edge", 15, ItemEffect{ "Fire", 5 } };
+        const BaseItem& base = sword;
+
+        // раннее связывание по типу ссылки
+        std::cout << "GetCategory via BaseItem&: " << base.GetCategory() << '\n';
+        std::cout << "GetCategory via Weapon:    " << sword.GetCategory() << '\n';
+
+        // позднее связывание по настоящему типу объекта
+        std::cout << "Describe via BaseItem& (Weapon::Describe runs):\n";
+        base.Describe();
+
+        std::cout << "--- end of scope ---\n";
+    }
+
+    void DemoDynamicCast()
+    {
+        PrintSection("5. dynamic_cast and exceptions: selling items");
 
         std::array<std::unique_ptr<BaseItem>, 3> items{
-            std::make_unique<Weapon>("Runic sword", "A sword with a runic edge", 15, ItemEffect{ "Fire", 5 }),
-            std::make_unique<Potion>("Healing potion", "Restores health quickly", 25, ItemEffect{ "Heal", 2 }),
-            std::make_unique<Weapon>("Bow", "Elven bow", 10, ItemEffect{ "Wind", 3 })
+            std::make_unique<Weapon>("Bow", "Elven bow", 10, ItemEffect{ "Wind", 3 }),
+            std::make_unique<Potion>("Mana potion", "Blue and bitter", 10, ItemEffect{ "Focus", 1 }),
+            std::make_unique<QuestItem>("Golden key", "Opens the castle gate")
         };
 
         for (const auto& item : items)
         {
-            item->Describe(); 
-            item->Use();      
+            try
+            {
+                TrySell(*item, "Merchant");
+            }
+            catch (const NotSellableException& error)
+            {
+                std::cout << "Refused: " << error.what() << '\n';
+            }
+            catch (const std::exception& error)
+            {
+                std::cout << "Error: " << error.what() << '\n';
+            }
         }
 
-        DemoStrings(*items[0], *items[1]);
-
-        std::cout << "Objects created so far (static counter): " << BaseItem::GetCreatedCount() << '\n';
-        std::cout << "--- end of scope: array releases all items ---\n";
-    }
-
-    void DemoCharacter()
-    {
-        PrintSection("8. Character, inventory, shared_ptr / weak_ptr");
-
-        Character hero{ "Hero", 100, 100 };
-
-        std::unique_ptr<BaseItem> uniqueSword = std::make_unique<Weapon>("Hero sword", "Plain but reliable", 14, ItemEffect{ "None", 0 });
-        std::shared_ptr<BaseItem> sword = std::move(uniqueSword);
-
-        auto potion = std::make_shared<Potion>("Small potion", "Tastes like berries", 15, ItemEffect{ "Heal", 1 });
-
-        hero.AddItem(sword);
-        hero.AddItem(potion);
-        hero.AddItem(potion); // повторное добавление
-
-        hero.UseItem(potion);
-        hero.ShowLastUsedItem();
-
-        hero.RemoveItem(potion.get());
-        potion.reset(); 
-        hero.ShowLastUsedItem();
-        hero.ShowInventory();
+        try
+        {
+            TrySell(*items[0], "Another merchant"); 
+        }
+        catch (const ItemAlreadySoldException& error)
+        {
+            std::cout << "Refused: " << error.what() << '\n';
+        }
+        catch (const std::exception& error)
+        {
+            std::cout << "Error: " << error.what() << '\n';
+        }
 
         std::cout << "--- end of scope ---\n";
     }
-} 
+
+    void DemoConfiguration()
+    {
+        PrintSection("6. Configuration: damage policy of the character");
+
+        Character hero{ "Hero", 100, 100 };
+
+        hero.TakeDamage(20);
+
+        hero.SetDamagePolicy(std::make_unique<LightArmor>());
+        hero.TakeDamage(20);
+
+        hero.SetDamagePolicy(std::make_unique<HeavyArmor>());
+        hero.TakeDamage(20);
+
+        std::cout << "--- end of scope ---\n";
+    }
+
+    void DemoExceptions()
+    {
+        PrintSection("7. Exceptions: domain rules");
+
+        try
+        {
+            Character ghost{ "Ghost", -5, 10 };
+        }
+        catch (const InvalidHealthException& error)
+        {
+            std::cout << "Character not created: " << error.what() << '\n';
+        }
+        catch (const std::exception& error)
+        {
+            std::cout << "Error: " << error.what() << '\n';
+        }
+
+        Character hero{ "Hero", 100, 100 };
+        auto potion = std::make_shared<Potion>("Small potion", "Tastes like berries", 15, ItemEffect{ "Heal", 1 });
+        auto sword = std::make_shared<Weapon>("Hero sword", "Plain but reliable", 14, ItemEffect{ "None", 0 });
+
+        try
+        {
+            hero.AddItem(potion);
+            hero.AddItem(potion);
+        }
+        catch (const DuplicateItemException& error)
+        {
+            std::cout << "Rule violated: " << error.what() << '\n';
+        }
+        catch (const std::exception& error)
+        {
+            std::cout << "Error: " << error.what() << '\n';
+        }
+
+        try
+        {
+            hero.UseItem(potion);
+            hero.UseItem(sword);
+        }
+        catch (const ItemNotInInventoryException& error)
+        {
+            std::cout << "Rule violated: " << error.what() << '\n';
+        }
+        catch (const std::exception& error)
+        {
+            std::cout << "Error: " << error.what() << '\n';
+        }
+
+        hero.ShowLastUsedItem();
+
+        try
+        {
+            hero.TakeDamage(-10);
+        }
+        catch (const InvalidDamageException& error)
+        {
+            std::cout << "Rule violated: " << error.what() << '\n';
+        }
+        catch (const std::exception& error)
+        {
+            std::cout << "Error: " << error.what() << '\n';
+        }
+    }
+}
 
 int main()
 {
-    DemoConstructors();
-    DemoDeepCopy();
-    DemoShallowCopy();
-    DemoAssignment();
-    DemoVirtualDestructor();
-    DemoPolymorphism();
-    DemoCharacter();
+    DemoInterface();
+    DemoBinding();
+    DemoDynamicCast();
+    DemoConfiguration();
+    DemoExceptions();
 
     std::cout << "\nTotal objects created: " << BaseItem::GetCreatedCount() << '\n';
     return 0;
