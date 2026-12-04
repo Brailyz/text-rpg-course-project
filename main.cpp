@@ -1,14 +1,17 @@
 ﻿#include "Character.hpp"
 #include "DamagePolicies.hpp"
 #include "GameExceptions.hpp"
-#include "ISellable.hpp"
+#include "GameMath.hpp"
+#include "Gold.hpp"
 #include "Potion.hpp"
 #include "QuestItem.hpp"
+#include "Shop.hpp"
 #include "Weapon.hpp"
 
 #include <array>
 #include <iostream>
 #include <memory>
+#include <stdexcept>
 #include <string>
 
 namespace
@@ -18,57 +21,85 @@ namespace
         std::cout << "\n===== " << title << " =====\n";
     }
 
-    void SellThroughInterface(ISellable& item, const std::string& buyer)
+    void PrintFound(const std::shared_ptr<BaseItem>& item)
     {
-        std::cout << "Price: " << item.GetPrice() << " gold\n";
-        item.Sell(buyer);
-    }
-
-    void TrySell(BaseItem& item, const std::string& buyer)
-    {
-        auto* sellable = dynamic_cast<ISellable*>(&item);
-        if (sellable == nullptr)
+        if (item == nullptr)
         {
-            throw NotSellableException{ item.GetName() };
+            std::cout << "Not found\n";
+            return;
         }
 
-        sellable->Sell(buyer);
+        std::cout << "Found: " << item->GetTitle() << '\n';
     }
 
-    void DemoInterface()
+    void DemoOverloading()
     {
-        PrintSection("1-2. Interface ISellable");
+        PrintSection("1. Function overloading: FindItem");
+
+        Character hero{ "Hero", 100, 100 };
+        auto sword = std::make_shared<Weapon>("Runic sword", "A sword with a runic edge", 15, ItemEffect{ "Fire", 5 });
+        auto potion = std::make_shared<Potion>("Healing potion", "Restores health", 25, ItemEffect{ "Heal", 2 });
+
+        hero.AddItem(sword);
+        hero.AddItem(potion);
+
+        std::cout << "-- by name (string_view version):\n";
+        PrintFound(hero.FindItem("Healing potion"));
+
+        std::cout << "-- by inventory number (int version):\n";
+        PrintFound(hero.FindItem(sword->GetInventoryNumber()));
+
+        std::cout << "-- missing item:\n";
+        PrintFound(hero.FindItem("Dragon scale"));
+        PrintFound(hero.FindItem(1));
+
+        std::cout << "--- end of scope ---\n";
+    }
+
+    void DemoOperators()
+    {
+        PrintSection("2. Operator overloading: Gold and items");
+
+        const Gold arrowPrice{ 3 };
+        const Gold swordPrice{ 150 };
+
+        Gold total = arrowPrice * 20 + swordPrice;
+        std::cout << "20 arrows + sword: " << total << '\n';
+
+        total += Gold{ 15 };
+        std::cout << "after += 15:       " << total << '\n';
+
+        Gold reward{ 5 };
+        reward *= 4;
+        std::cout << "5 gold *= 4:       " << reward << '\n';
+        std::cout << "20 * arrow:        " << 20 * arrowPrice << '\n';
+
+        std::cout << std::boolalpha;
+        std::cout << "arrow < sword:     " << (arrowPrice < swordPrice) << '\n';
+        std::cout << "arrow == 3 gold:   " << (arrowPrice == Gold{ 3 }) << '\n';
+        std::cout << "arrow != sword:    " << (arrowPrice != swordPrice) << '\n';
+        std::cout << "total >= sword:    " << (total >= swordPrice) << '\n';
+
+        std::cout << "\n-- comparing items (name + type):\n";
 
         Weapon sword{ "Sword", "Sharp steel blade", 15, ItemEffect{ "Fire", 5 } };
-        Potion potion{ "Healing potion", "Restores health", 25, ItemEffect{ "Heal", 2 } };
+        Weapon bow{ "Bow", "Elven bow", 10, ItemEffect{ "Wind", 3 } };
+        Potion sameNamePotion{ "Sword", "Strange name for a potion", 5, ItemEffect{ "Heal", 1 } };
+        const auto copy = sword.Clone();
 
-        SellThroughInterface(sword, "Merchant");
-        SellThroughInterface(potion, "Merchant");
-
-        std::cout << "--- end of scope ---\n";
-    }
-
-    void DemoBinding()
-    {
-        PrintSection("3-4. Multiple inheritance, early and late binding");
-
-        Weapon sword{ "Runic sword", "A sword with a runic edge", 15, ItemEffect{ "Fire", 5 } };
-        const BaseItem& base = sword;
-
-        // раннее связывание по типу ссылки
-        std::cout << "GetCategory via BaseItem&: " << base.GetCategory() << '\n';
-        std::cout << "GetCategory via Weapon:    " << sword.GetCategory() << '\n';
-
-        // позднее связывание по настоящему типу объекта
-        std::cout << "Describe via BaseItem& (Weapon::Describe runs):\n";
-        base.Describe();
+        std::cout << "sword == its clone:       " << (sword == *copy) << '\n';
+        std::cout << "sword == bow:             " << (sword == bow) << '\n';
+        std::cout << "sword == potion 'Sword':  " << (sword == sameNamePotion) << '\n';
+        std::cout << "bow < sword:              " << (bow < sword) << '\n';
 
         std::cout << "--- end of scope ---\n";
     }
 
-    void DemoDynamicCast()
+    void DemoOutput()
     {
-        PrintSection("5. dynamic_cast and exceptions: selling items");
+        PrintSection("3. operator<<: friend and hierarchy");
+
+        std::cout << "Price: " << Gold{ 250 } << '\n';
 
         std::array<std::unique_ptr<BaseItem>, 3> items{
             std::make_unique<Weapon>("Bow", "Elven bow", 10, ItemEffect{ "Wind", 3 }),
@@ -76,128 +107,101 @@ namespace
             std::make_unique<QuestItem>("Golden key", "Opens the castle gate")
         };
 
+        std::cout << "\n-- through BaseItem&:\n";
         for (const auto& item : items)
         {
-            try
-            {
-                TrySell(*item, "Merchant");
-            }
-            catch (const NotSellableException& error)
-            {
-                std::cout << "Refused: " << error.what() << '\n';
-            }
-            catch (const std::exception& error)
-            {
-                std::cout << "Error: " << error.what() << '\n';
-            }
-        }
-
-        try
-        {
-            TrySell(*items[0], "Another merchant"); 
-        }
-        catch (const ItemAlreadySoldException& error)
-        {
-            std::cout << "Refused: " << error.what() << '\n';
-        }
-        catch (const std::exception& error)
-        {
-            std::cout << "Error: " << error.what() << '\n';
+            std::cout << *item << '\n';
         }
 
         std::cout << "--- end of scope ---\n";
     }
 
-    void DemoConfiguration()
+    void DemoTemplateFunction()
     {
-        PrintSection("6. Configuration: damage policy of the character");
+        PrintSection("4. Function template with a concept: Percent");
 
         Character hero{ "Hero", 100, 100 };
-
-        hero.TakeDamage(20);
-
         hero.SetDamagePolicy(std::make_unique<LightArmor>());
-        hero.TakeDamage(20);
+        hero.TakeDamage(30);
 
-        hero.SetDamagePolicy(std::make_unique<HeavyArmor>());
-        hero.TakeDamage(20);
+        std::cout << "Health: " << Percent(hero.GetHealth(), hero.GetMaxHealth()) << "%\n";
+
+        std::cout << "Experience to next level: " << Percent(37.5, 150.0) << "%\n";
+
+        std::cout << "Mixed arguments: " << Percent<double>(3, 12.0) << "%\n";
+
+        try
+        {
+            std::cout << Percent(5, 0) << '\n';
+        }
+        catch (const std::invalid_argument& error)
+        {
+            std::cout << "Error: " << error.what() << '\n';
+        }
 
         std::cout << "--- end of scope ---\n";
     }
 
-    void DemoExceptions()
+    void DemoTemplateClass()
     {
-        PrintSection("7. Exceptions: domain rules");
+        PrintSection("5. Class template with a concept: Shop<T>");
 
-        try
-        {
-            Character ghost{ "Ghost", -5, 10 };
-        }
-        catch (const InvalidHealthException& error)
-        {
-            std::cout << "Character not created: " << error.what() << '\n';
-        }
-        catch (const std::exception& error)
-        {
-            std::cout << "Error: " << error.what() << '\n';
-        }
+        Shop<Weapon> smithy{ "Smithy" };
+        smithy.Add(std::make_unique<Weapon>("Bow", "Elven bow", 10, ItemEffect{ "Wind", 3 }));
+        smithy.Add(std::make_unique<Weapon>("Axe", "Heavy axe", 20, ItemEffect{ "Ice", 4 }));
+
+        Shop<Potion> alchemist{ "Alchemist" };
+        alchemist.Add(std::make_unique<Potion>("Mana potion", "Blue and bitter", 10, ItemEffect{ "Focus", 1 }));
+        alchemist.Add(std::make_unique<Potion>("Elixir", "Glowing liquid", 30, ItemEffect{ "Regen", 3 }));
+
+        smithy[0].SetEffectPower(6);
+        std::cout << "Smithy item 0 effect power: " << smithy[0].GetEffectPower() << '\n';
+
+        smithy.SellAt(0, "Hero");
+        std::cout << smithy.GetName() << ": " << smithy.CountUnsold() << " of " << smithy.Size()
+            << " unsold, stock value " << smithy.GetStockValue() << '\n';
+        std::cout << alchemist.GetName() << ": " << alchemist.CountUnsold() << " of " << alchemist.Size()
+            << " unsold, stock value " << alchemist.GetStockValue() << '\n';
+
+        Shop<ISellable> market{ "Market" };
+        market.TakeAll(smithy);
+        market.TakeAll(alchemist);
+
+        std::cout << "Market: " << market.Size() << " items, smithy " << smithy.Size()
+            << ", alchemist " << alchemist.Size() << '\n';
+        std::cout << "Market stock value: " << market.GetStockValue() << '\n';
+
+        std::cout << "--- end of scope ---\n";
+    }
+
+    void DemoInventoryValue()
+    {
+        PrintSection("6. Inventory value");
 
         Character hero{ "Hero", 100, 100 };
-        auto potion = std::make_shared<Potion>("Small potion", "Tastes like berries", 15, ItemEffect{ "Heal", 1 });
         auto sword = std::make_shared<Weapon>("Hero sword", "Plain but reliable", 14, ItemEffect{ "None", 0 });
+        auto potion = std::make_shared<Potion>("Small potion", "Tastes like berries", 15, ItemEffect{ "Heal", 1 });
+        auto key = std::make_shared<QuestItem>("Golden key", "Opens the castle gate");
 
-        try
-        {
-            hero.AddItem(potion);
-            hero.AddItem(potion);
-        }
-        catch (const DuplicateItemException& error)
-        {
-            std::cout << "Rule violated: " << error.what() << '\n';
-        }
-        catch (const std::exception& error)
-        {
-            std::cout << "Error: " << error.what() << '\n';
-        }
+        hero.AddItem(sword);
+        hero.AddItem(potion);
+        hero.AddItem(key);
 
-        try
-        {
-            hero.UseItem(potion);
-            hero.UseItem(sword);
-        }
-        catch (const ItemNotInInventoryException& error)
-        {
-            std::cout << "Rule violated: " << error.what() << '\n';
-        }
-        catch (const std::exception& error)
-        {
-            std::cout << "Error: " << error.what() << '\n';
-        }
+        std::cout << "Sellable value: " << hero.GetInventoryValue() << '\n';
+        hero.ShowInventory();
 
-        hero.ShowLastUsedItem();
-
-        try
-        {
-            hero.TakeDamage(-10);
-        }
-        catch (const InvalidDamageException& error)
-        {
-            std::cout << "Rule violated: " << error.what() << '\n';
-        }
-        catch (const std::exception& error)
-        {
-            std::cout << "Error: " << error.what() << '\n';
-        }
+        std::cout << "--- end of scope ---\n";
     }
 }
 
 int main()
 {
-    DemoInterface();
-    DemoBinding();
-    DemoDynamicCast();
-    DemoConfiguration();
-    DemoExceptions();
+    DemoOverloading();
+    DemoOperators();
+    DemoOutput();
+    DemoTemplateFunction();
+    DemoTemplateClass();
+    DemoInventoryValue();
 
     std::cout << "\nTotal objects created: " << BaseItem::GetCreatedCount() << '\n';
     return 0;

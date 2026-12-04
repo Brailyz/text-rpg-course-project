@@ -1,12 +1,14 @@
 #pragma once
 
 #include "BaseItem.hpp"
+#include "Gold.hpp"
 #include "IDamagePolicy.hpp"
 #include "Inventory.hpp"
 
 #include <cstdint>
 #include <memory>
 #include <string>
+#include <string_view>
 
 class Character
 {
@@ -16,7 +18,7 @@ private:
     std::int32_t m_maxHealth;
     Inventory m_inventory;
     std::weak_ptr<BaseItem> m_lastUsedItem;
-    std::unique_ptr<IDamagePolicy> m_policy;  
+    std::unique_ptr<IDamagePolicy> m_policy;
 
 public:
     Character(const std::string& name, std::int32_t health, std::int32_t maxHealth);
@@ -38,6 +40,10 @@ public:
     void AddItem(const std::shared_ptr<BaseItem>& item);
     void RemoveItem(const BaseItem* item);
     void UseItem(const std::shared_ptr<BaseItem>& item);
+
+    [[nodiscard]] std::shared_ptr<BaseItem> FindItem(std::string_view name) const;
+    [[nodiscard]] std::shared_ptr<BaseItem> FindItem(std::int32_t inventoryNumber) const;
+    [[nodiscard]] Gold GetInventoryValue() const;
 
     void ShowLastUsedItem() const;
     void ShowInventory() const;

@@ -76,10 +76,9 @@ BaseItem::~BaseItem() noexcept
     std::cout << "[BaseItem] destructor: " << m_name << " #" << m_inventoryNumber << '\n';
 }
 
-void BaseItem::Describe() const
+std::string BaseItem::Describe() const
 {
-    std::cout << GetTitle() << '\n';
-    std::cout << "  Description: " << m_description << '\n';
+    return GetTitle() + "\n  Description: " + m_description;
 }
 
 const std::string& BaseItem::GetName() const
@@ -128,7 +127,27 @@ bool BaseItem::HasSameName(const BaseItem& other) const
     return m_name.compare(other.m_name) == 0;
 }
 
+bool BaseItem::operator==(const BaseItem& other) const
+{
+    return m_name == other.m_name && GetTypeName() == other.GetTypeName();
+}
+
+std::strong_ordering BaseItem::operator<=>(const BaseItem& other) const
+{
+    if (const auto byName = m_name <=> other.m_name; byName != 0)
+    {
+        return byName;
+    }
+
+    return GetTypeName() <=> other.GetTypeName();
+}
+
 std::int32_t BaseItem::GetCreatedCount()
 {
     return s_createdCount;
+}
+
+std::ostream& operator<<(std::ostream& out, const BaseItem& item)
+{
+    return out << item.Describe();
 }

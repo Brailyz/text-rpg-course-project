@@ -82,8 +82,23 @@ void Character::UseItem(const std::shared_ptr<BaseItem>& item)
         throw std::invalid_argument{ "Can't use empty item" };
     }
 
-    m_inventory.UseItem(item.get());  
+    m_inventory.UseItem(item.get());
     m_lastUsedItem = item;
+}
+
+std::shared_ptr<BaseItem> Character::FindItem(std::string_view name) const
+{
+    return m_inventory.FindItem(name);
+}
+
+std::shared_ptr<BaseItem> Character::FindItem(std::int32_t inventoryNumber) const
+{
+    return m_inventory.FindItem(inventoryNumber);
+}
+
+Gold Character::GetInventoryValue() const
+{
+    return m_inventory.GetSellableValue();
 }
 
 void Character::ShowLastUsedItem() const
