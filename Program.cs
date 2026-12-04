@@ -1,19 +1,19 @@
 ﻿using System;
 
-namespace Lab05
+namespace Lab06
 {
     internal static class Program
     {
         private static void Main()
         {
-            using Logger logger = new Logger("Лабораторная работа 5");
+            using Logger logger = new Logger("Лабораторная работа 6");
 
-            DemoInterface(logger);
-            DemoBinding(logger);
-            DemoTypeCheck(logger);
-            DemoComparable(logger);
-            DemoConfiguration(logger);
-            DemoExceptions(logger);
+            DemoOverloading(logger);
+            DemoOperators(logger);
+            DemoOutputAndAccess(logger);
+            DemoGenericMethod(logger);
+            DemoGenericClass(logger);
+            DemoInventoryValue(logger);
 
             logger.Write($"Всего создано предметов: {BaseItem.GetCreatedCount()}");
         }
@@ -24,51 +24,86 @@ namespace Lab05
             logger.Write($"===== {title} =====");
         }
 
-        private static void SellThroughInterface(ISellable item, string buyer)
+        private static void PrintFound(BaseItem item)
         {
-            Console.WriteLine($"Цена: {item.Price} золота.");
-            item.Sell(buyer);
+            if (item is null)
+            {
+                Console.WriteLine("Не найдено.");
+                return;
+            }
+
+            Console.WriteLine($"Найдено: {item}");
         }
 
-        private static void TrySell(BaseItem item, string buyer)
+        private static void DemoOverloading(Logger logger)
         {
-            if (item is ISellable sellable)
-            {
-                sellable.Sell(buyer);
-            }
-            else
-            {
-                throw new NotSellableException(item.Name);
-            }
-        }
+            PrintSection(logger, "1. Перегрузка методов: FindItem");
 
-        private static void DemoInterface(Logger logger)
-        {
-            PrintSection(logger, "1-2. Интерфейс ISellable, код работает через контракт");
-
-            Weapon sword = new Weapon("Меч", "Стальной клинок", 15, new ItemEffect("Огонь", 5));
+            Character hero = new Character("Герой", 100, 100);
+            Weapon sword = new Weapon("Рунный меч", "Клинок с рунами", 15, new ItemEffect("Огонь", 5));
             Potion potion = new Potion("Лечебное зелье", "Восстанавливает здоровье", 25, new ItemEffect("Лечение", 2));
 
-            SellThroughInterface(sword, "Торговец");
-            SellThroughInterface(potion, "Торговец");
+            hero.AddItem(sword);
+            hero.AddItem(potion);
+
+            Console.WriteLine("-- по названию (версия со string):");
+            PrintFound(hero.FindItem("Лечебное зелье"));
+
+            Console.WriteLine("-- по инвентарному номеру (версия с int):");
+            PrintFound(hero.FindItem(sword.InventoryNumber));
+
+            Console.WriteLine("-- нет такого предмета:");
+            PrintFound(hero.FindItem("Чешуя дракона"));
+            PrintFound(hero.FindItem(1));
         }
 
-        private static void DemoBinding(Logger logger)
+        private static void DemoOperators(Logger logger)
         {
-            PrintSection(logger, "3-4. Множественное наследование, раннее и позднее связывание");
+            PrintSection(logger, "2. Перегрузка операторов: Gold и предметы");
 
-            Weapon sword = new Weapon("Рунный меч", "Клинок с рунами", 15, new ItemEffect("Огонь", 5));
-            BaseItem baseRef = sword;
+            Gold arrowPrice = new Gold(3);
+            Gold swordPrice = new Gold(150);
 
-            Console.WriteLine($"GetCategory через BaseItem: {baseRef.GetCategory()}");
-            Console.WriteLine($"GetCategory через Weapon:   {sword.GetCategory()}");
+            Gold total = arrowPrice * 20 + swordPrice;
+            Console.WriteLine($"20 стрел + меч:  {total}");
 
-            Console.WriteLine($"Describe через BaseItem: {baseRef.Describe()}");
+            total += new Gold(15);
+            Console.WriteLine($"после += 15:     {total}");
+
+            Gold reward = new Gold(5);
+            reward *= 4;
+            Console.WriteLine($"5 золота *= 4:   {reward}");
+            Console.WriteLine($"20 * стрела:     {20 * arrowPrice}");
+
+            Console.WriteLine($"стрела < меч:    {arrowPrice < swordPrice}");
+            Console.WriteLine($"стрела == 3:     {arrowPrice == new Gold(3)}");
+            Console.WriteLine($"стрела != меч:   {arrowPrice != swordPrice}");
+            Console.WriteLine($"итог >= меч:     {total >= swordPrice}");
+
+            Console.WriteLine();
+            Console.WriteLine("-- сравнение предметов (== поверх Equals, тип + название):");
+
+            Weapon sword = new Weapon("Меч", "Стальной клинок", 15, new ItemEffect("Огонь", 5));
+            Weapon bow = new Weapon("Лук", "Эльфийский лук", 10, new ItemEffect("Ветер", 3));
+            Potion sameNamePotion = new Potion("Меч", "Странное название для зелья", 5, new ItemEffect("Лечение", 1));
+            BaseItem copy = sword.Clone();
+
+            Console.WriteLine($"меч == его копия:        {sword == copy}");
+            Console.WriteLine($"ReferenceEquals:         {ReferenceEquals(sword, copy)}");
+            Console.WriteLine($"хеш-коды совпадают:      {sword.GetHashCode() == copy.GetHashCode()}");
+            Console.WriteLine($"меч == лук:              {sword == bow}");
+            Console.WriteLine($"меч == зелье 'Меч':      {sword == sameNamePotion}");
+            Console.WriteLine($"меч != лук:              {sword != bow}");
         }
 
-        private static void DemoTypeCheck(Logger logger)
+        private static void DemoOutputAndAccess(Logger logger)
         {
-            PrintSection(logger, "5. Проверка типа: is и as");
+            PrintSection(logger, "3. ToString вместо operator<< и internal вместо friend");
+
+            Console.WriteLine($"Цена: {new Gold(250)}");
+
+            Gold price = new Gold(250);
+            Console.WriteLine($"Amount доступен внутри сборки: {price.Amount}");
 
             BaseItem[] items =
             {
@@ -77,117 +112,76 @@ namespace Lab05
                 new QuestItem("Золотой ключ", "Открывает ворота замка")
             };
 
+            Console.WriteLine();
+            Console.WriteLine("-- через BaseItem:");
             foreach (BaseItem item in items)
             {
-                try
-                {
-                    TrySell(item, "Торговец");
-                }
-                catch (NotSellableException e)
-                {
-                    Console.WriteLine($"Отказ: {e.Message}");
-                }
-                catch (GameRuleException e)
-                {
-                    Console.WriteLine($"Нарушено правило: {e.Message}");
-                }
-            }
-
-            try
-            {
-                TrySell(items[0], "Другой торговец");  
-            }
-            catch (ItemAlreadySoldException e)
-            {
-                Console.WriteLine($"Отказ: {e.Message}");
-            }
-            catch (GameRuleException e)
-            {
-                Console.WriteLine($"Нарушено правило: {e.Message}");
-            }
-
-            ISellable maybe = items[2] as ISellable;
-            Console.WriteLine($"Ключ as ISellable: {(maybe == null ? "null" : "продаваем")}");
-        }
-
-        private static void DemoComparable(Logger logger)
-        {
-            PrintSection(logger, "6. IComparable: упорядочивание по названию");
-
-            BaseItem[] items =
-            {
-                new Weapon("Топор", "Тяжёлый топор", 20, new ItemEffect("Лёд", 4)),
-                new Potion("Эликсир", "Светящаяся жидкость", 30, new ItemEffect("Регенерация", 3)),
-                new Weapon("Арбалет", "Точный и тугой", 12, new ItemEffect("Яд", 2))
-            };
-
-            Array.Sort(items);
-
-            foreach (BaseItem item in items)
-            {
-                Console.WriteLine(item.Name);
+                Console.WriteLine(item);
             }
         }
 
-        private static void DemoConfiguration(Logger logger)
+        private static void DemoGenericMethod(Logger logger)
         {
-            PrintSection(logger, "7. Конфигурирование: правило снижения урона");
+            PrintSection(logger, "4. Обобщённый метод с ограничением: Percent");
 
             Character hero = new Character("Герой", 100, 100);
-
-            hero.TakeDamage(20);
-
             hero.Policy = new LightArmor();
-            hero.TakeDamage(20);
+            hero.TakeDamage(30);
 
-            hero.Policy = new HeavyArmor();
-            hero.TakeDamage(20);
-        }
+            Console.WriteLine($"Здоровье: {GameMath.Percent(hero.Health, hero.MaxHealth)}%");
 
-        private static void Attempt(Logger journal, string title, Action action)
-        {
-            try
-            {
-                action();
-                journal.Write($"{title}: успешно");
-            }
-            catch (GameRuleException e)
-            {
-                journal.Write($"{title}: нарушено правило — {e.Message}");
-            }
-            finally
-            {
-                journal.Write($"{title}: попытка завершена");
-            }
-        }
+            Console.WriteLine($"Опыт до следующего уровня: {GameMath.Percent(37.5, 150.0)}%");
 
-        private static void DemoExceptions(Logger logger)
-        {
-            PrintSection(logger, "8. Исключения: try / catch / finally / using");
+            Console.WriteLine($"Явный тип: {GameMath.Percent<double>(3, 12.0)}%");
 
             try
             {
-                Character ghost = new Character("Призрак", -5, 10);
+                Console.WriteLine(GameMath.Percent(5, 0));
             }
-            catch (InvalidHealthException e)
+            catch (ArgumentException e)
             {
-                Console.WriteLine($"Персонаж не создан: {e.Message}");
+                Console.WriteLine($"Ошибка: {e.Message}");
             }
+        }
+
+        private static void DemoGenericClass(Logger logger)
+        {
+            PrintSection(logger, "5. Обобщённый класс с ограничением: Shop<T>");
+
+            Shop<Weapon> smithy = new Shop<Weapon>("Кузница");
+            smithy.Add(new Weapon("Лук", "Эльфийский лук", 10, new ItemEffect("Ветер", 3)));
+            smithy.Add(new Weapon("Топор", "Тяжёлый топор", 20, new ItemEffect("Лёд", 4)));
+
+            Shop<Potion> alchemist = new Shop<Potion>("Алхимик");
+            alchemist.Add(new Potion("Зелье маны", "Синее и горькое", 10, new ItemEffect("Фокус", 1)));
+            alchemist.Add(new Potion("Эликсир", "Светящаяся жидкость", 30, new ItemEffect("Регенерация", 3)));
+
+            smithy[0].SetEffectPower(6);
+            Console.WriteLine($"Сила эффекта первого товара кузницы: {smithy[0].Effect.Power}");
+
+            smithy.SellAt(0, "Герой");
+            Console.WriteLine($"{smithy.Name}: не продано {smithy.CountUnsold()} из {smithy.Count}, стоимость остатка {smithy.GetStockValue()}");
+            Console.WriteLine($"{alchemist.Name}: не продано {alchemist.CountUnsold()} из {alchemist.Count}, стоимость остатка {alchemist.GetStockValue()}");
+
+            Shop<ISellable> market = new Shop<ISellable>("Рынок");
+            market.TakeAll(smithy);
+            market.TakeAll(alchemist);
+
+            Console.WriteLine($"Рынок: {market.Count} товаров, кузница {smithy.Count}, алхимик {alchemist.Count}");
+            Console.WriteLine($"Стоимость остатка рынка: {market.GetStockValue()}");
+        }
+
+        private static void DemoInventoryValue(Logger logger)
+        {
+            PrintSection(logger, "6. Стоимость предметов инвентаря");
 
             Character hero = new Character("Герой", 100, 100);
-            Potion potion = new Potion("Малое зелье", "Пахнет ягодами", 15, new ItemEffect("Лечение", 1));
-            Weapon sword = new Weapon("Меч героя", "Простой, но надёжный", 14, new ItemEffect("Нет", 0));
+            hero.AddItem(new Weapon("Меч героя", "Простой, но надёжный", 14, new ItemEffect("Нет", 0)));
+            hero.AddItem(new Potion("Малое зелье", "Пахнет ягодами", 15, new ItemEffect("Лечение", 1)));
+            hero.AddItem(new QuestItem("Золотой ключ", "Открывает ворота замка"));
 
-            using (Logger journal = new Logger("Журнал событий"))
-            {
-                Attempt(journal, "Добавить зелье", () => hero.AddItem(potion));
-                Attempt(journal, "Добавить зелье снова", () => hero.AddItem(potion));
-                Attempt(journal, "Выпить зелье", () => hero.UseItem(potion));
-                Attempt(journal, "Применить меч вне инвентаря", () => hero.UseItem(sword));
-                Attempt(journal, "Отрицательный урон", () => hero.TakeDamage(-10));
-            }
-
-            Console.WriteLine(hero);
+            Console.WriteLine($"Стоимость продаваемых предметов: {hero.GetInventoryValue()}");
+            Console.Write(hero.GetInventoryInfo());
         }
     }
 }
