@@ -3,6 +3,7 @@
 #include "GameExceptions.hpp"
 
 #include <iostream>
+#include <sstream>
 
 Potion::Potion()
     : BaseItem{}
@@ -31,17 +32,18 @@ void Potion::Use() const
     std::cout << "You drink " << m_name << ": +" << m_healAmount << " health\n";
 }
 
-void Potion::Describe() const
+std::string Potion::Describe() const
 {
-    std::cout << "Potion " << m_name << " heals " << m_healAmount;
+    std::ostringstream out;
+    out << "Potion " << m_name << " heals " << m_healAmount;
 
     if (m_effect != nullptr)
     {
-        std::cout << ", effect: " << m_effect->name << " (power " << m_effect->power
+        out << ", effect: " << m_effect->name << " (power " << m_effect->power
             << ", shared by " << m_effect.use_count() << " owner(s))";
     }
 
-    std::cout << '\n';
+    return out.str();
 }
 
 std::unique_ptr<BaseItem> Potion::Clone() const
@@ -54,9 +56,9 @@ std::string Potion::GetTypeName() const
     return "Potion";
 }
 
-std::int32_t Potion::GetPrice() const
+Gold Potion::GetPrice() const
 {
-    return m_healAmount * PRICE_PER_HEAL;
+    return Gold{ m_healAmount * PRICE_PER_HEAL };
 }
 
 bool Potion::IsSold() const
@@ -72,7 +74,7 @@ void Potion::Sell(std::string_view buyer)
     }
 
     m_sold = true;
-    std::cout << m_name << " sold to " << buyer << " for " << GetPrice() << " gold\n";
+    std::cout << m_name << " sold to " << buyer << " for " << GetPrice() << '\n';
 }
 
 void Potion::SetEffectPower(std::int32_t power)

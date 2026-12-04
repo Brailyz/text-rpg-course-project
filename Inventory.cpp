@@ -2,6 +2,7 @@
 
 #include "Character.hpp"
 #include "GameExceptions.hpp"
+#include "ISellable.hpp"
 
 #include <iostream>
 #include <stdexcept>
@@ -106,7 +107,7 @@ void Inventory::ShowItems() const
 
     for (std::int32_t i = 0; i < m_size; ++i)
     {
-        m_items[i]->Describe();
+        std::cout << *m_items[i] << '\n';
     }
 }
 
@@ -126,4 +127,46 @@ bool Inventory::HasItem(const BaseItem* item) const
     }
 
     return false;
+}
+std::shared_ptr<BaseItem> Inventory::FindItem(std::string_view name) const
+{
+    for (std::int32_t i = 0; i < m_size; ++i)
+    {
+        if (m_items[i]->GetName() == name)
+        {
+            return m_items[i];
+        }
+    }
+
+    return nullptr;
+}
+
+std::shared_ptr<BaseItem> Inventory::FindItem(std::int32_t inventoryNumber) const
+{
+    for (std::int32_t i = 0; i < m_size; ++i)
+    {
+        if (m_items[i]->GetInventoryNumber() == inventoryNumber)
+        {
+            return m_items[i];
+        }
+    }
+
+    return nullptr;
+}
+
+Gold Inventory::GetSellableValue() const
+{
+    Gold total;
+
+    for (std::int32_t i = 0; i < m_size; ++i)
+    {
+        const auto* sellable = dynamic_cast<const ISellable*>(m_items[i].get());
+
+        if (sellable != nullptr && !sellable->IsSold())
+        {
+            total += sellable->GetPrice();
+        }
+    }
+
+    return total;
 }

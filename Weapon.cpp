@@ -3,6 +3,7 @@
 #include "GameExceptions.hpp"
 
 #include <iostream>
+#include <sstream>
 #include <utility>
 
 std::unique_ptr<ItemEffect> Weapon::CopyEffect(const ItemEffect* source)
@@ -96,17 +97,17 @@ void Weapon::Use() const
     std::cout << '\n';
 }
 
-void Weapon::Describe() const
+std::string Weapon::Describe() const
 {
-    BaseItem::Describe();
-    std::cout << "  Damage: " << m_damage;
+    std::ostringstream out;
+    out << BaseItem::Describe() << "\n  Damage: " << m_damage;
 
     if (m_effect != nullptr)
     {
-        std::cout << ", effect: " << m_effect->name << " (power " << m_effect->power << ')';
+        out << ", effect: " << m_effect->name << " (power " << m_effect->power << ')';
     }
 
-    std::cout << '\n';
+    return out.str();
 }
 
 std::unique_ptr<BaseItem> Weapon::Clone() const
@@ -119,9 +120,9 @@ std::string Weapon::GetTypeName() const
     return "Weapon";
 }
 
-std::int32_t Weapon::GetPrice() const
+Gold Weapon::GetPrice() const
 {
-    return m_damage * PRICE_PER_DAMAGE;
+    return Gold{ m_damage * PRICE_PER_DAMAGE };
 }
 
 bool Weapon::IsSold() const
@@ -137,7 +138,7 @@ void Weapon::Sell(std::string_view buyer)
     }
 
     m_sold = true;
-    std::cout << m_name << " sold to " << buyer << " for " << GetPrice() << " gold\n";
+    std::cout << m_name << " sold to " << buyer << " for " << GetPrice() << '\n';
 }
 
 void Weapon::SetEffectPower(std::int32_t power)
