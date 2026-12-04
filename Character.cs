@@ -1,11 +1,11 @@
 ﻿using System;
 
-namespace Lab05
+namespace Lab06
 {
     internal class Character
     {
         private readonly Inventory _inventory;
-        private IDamagePolicy _policy = new NoProtection();  
+        private IDamagePolicy _policy = new NoProtection();
 
         public string Name { get; }
 
@@ -60,6 +60,21 @@ namespace Lab05
         public void UseItem(BaseItem item)
         {
             _inventory.UseItem(item);
+        }
+
+        public BaseItem FindItem(string name)
+        {
+            return _inventory.FindItem(name);
+        }
+
+        public BaseItem FindItem(int inventoryNumber)
+        {
+            return _inventory.FindItem(inventoryNumber);
+        }
+
+        public Gold GetInventoryValue()
+        {
+            return _inventory.GetSellableValue();
         }
 
         public override string ToString()

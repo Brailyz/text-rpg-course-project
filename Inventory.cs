@@ -1,8 +1,7 @@
-﻿using System;
-using System.Text;
-using ItemList = System.Collections.Generic.List<Lab05.BaseItem>;
+﻿using System.Text;
+using ItemList = System.Collections.Generic.List<Lab06.BaseItem>;
 
-namespace Lab05
+namespace Lab06
 {
     internal class Inventory
     {
@@ -61,6 +60,47 @@ namespace Lab05
             }
 
             item.Use();
+        }
+
+        public BaseItem FindItem(string name)
+        {
+            foreach (BaseItem item in _items)
+            {
+                if (item.Name == name)
+                {
+                    return item;
+                }
+            }
+
+            return null;
+        }
+
+        public BaseItem FindItem(int inventoryNumber)
+        {
+            foreach (BaseItem item in _items)
+            {
+                if (item.InventoryNumber == inventoryNumber)
+                {
+                    return item;
+                }
+            }
+
+            return null;
+        }
+
+        public Gold GetSellableValue()
+        {
+            Gold total = Gold.Zero;
+
+            foreach (BaseItem item in _items)
+            {
+                if (item is ISellable sellable && !sellable.IsSold)
+                {
+                    total += sellable.Price;
+                }
+            }
+
+            return total;
         }
 
         private bool HasItem(BaseItem item)

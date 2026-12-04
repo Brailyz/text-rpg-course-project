@@ -1,8 +1,8 @@
 ﻿using System;
 
-namespace Lab05
+namespace Lab06
 {
-    internal abstract class BaseItem : IComparable<BaseItem>
+    internal abstract class BaseItem : IComparable<BaseItem>, IEquatable<BaseItem>
     {
         private static int _nextInventoryNumber = 1000;
 
@@ -64,7 +64,7 @@ namespace Lab05
 
         protected BaseItem ShallowCopy()
         {
-            var copy = (BaseItem)MemberwiseClone();
+            BaseItem copy = (BaseItem)MemberwiseClone();
             copy.InventoryNumber = GenerateInventoryNumber();
             _createdCount++;
 
@@ -105,6 +105,21 @@ namespace Lab05
         public override int GetHashCode()
         {
             return HashCode.Combine(GetType(), Name);
+        }
+
+        public static bool operator ==(BaseItem left, BaseItem right)
+        {
+            if (left is null)
+            {
+                return right is null;
+            }
+
+            return left.Equals(right);
+        }
+
+        public static bool operator !=(BaseItem left, BaseItem right)
+        {
+            return !(left == right);
         }
     }
 }
