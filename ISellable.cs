@@ -1,10 +1,10 @@
 ﻿using System;
 
-namespace Lab05
+namespace Lab06
 {
     internal interface ISellable
     {
-        int Price { get; }
+        Gold Price { get; }
         bool IsSold { get; }
         void Sell(string buyer);
     }

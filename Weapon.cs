@@ -1,9 +1,7 @@
-﻿
-using Lab05;
-using System;
+﻿using System;
 using System.Xml.Linq;
 
-namespace Lab05
+namespace Lab06
 {
     internal class Weapon : BaseItem, ISellable
     {
@@ -15,7 +13,7 @@ namespace Lab05
 
         public bool IsSold { get; private set; }
 
-        public int Price => Damage * PricePerDamage;
+        public Gold Price => new Gold(Damage * PricePerDamage);
 
         public Weapon(string name, string description, int damage, ItemEffect effect)
             : base(name, description)
@@ -54,14 +52,13 @@ namespace Lab05
 
         public void Sell(string buyer)
         {
-            // проверка до изменения состояния
             if (IsSold)
             {
                 throw new ItemAlreadySoldException(Name);
             }
 
             IsSold = true;
-            Console.WriteLine($"{Name} продан покупателю {buyer} за {Price} золота.");
+            Console.WriteLine($"{Name} продан покупателю {buyer} за {Price}.");
         }
 
         public Weapon SetEffectPower(int power)

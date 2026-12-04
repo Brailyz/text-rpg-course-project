@@ -1,7 +1,6 @@
-﻿using Lab05;
-using System;
+﻿using System;
 
-namespace Lab05
+namespace Lab06
 {
     internal sealed class NoProtection : IDamagePolicy
     {

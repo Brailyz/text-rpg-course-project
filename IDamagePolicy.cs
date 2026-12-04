@@ -1,6 +1,6 @@
 ﻿using System;
 
-namespace Lab05
+namespace Lab06
 {
     internal interface IDamagePolicy
     {

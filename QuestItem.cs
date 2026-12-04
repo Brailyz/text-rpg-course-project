@@ -1,8 +1,7 @@
-﻿using Lab05;
-using System;
+﻿using System;
 using System.Xml.Linq;
 
-namespace Lab05
+namespace Lab06
 {
     internal sealed class QuestItem : BaseItem
     {
