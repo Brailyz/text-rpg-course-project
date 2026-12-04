@@ -1,9 +1,11 @@
 #pragma once
 
 #include "BaseItem.hpp"
+#include "Gold.hpp"
 
 #include <cstdint>
 #include <memory>
+#include <string_view>
 
 class Character;
 
@@ -33,4 +35,9 @@ public:
 
     void ShowItems() const;
     [[nodiscard]] bool HasItem(const BaseItem* item) const;
+
+    [[nodiscard]] std::shared_ptr<BaseItem> FindItem(std::string_view name) const;
+    [[nodiscard]] std::shared_ptr<BaseItem> FindItem(std::int32_t inventoryNumber) const;
+
+    [[nodiscard]] Gold GetSellableValue() const;
 };

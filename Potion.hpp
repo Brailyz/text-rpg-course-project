@@ -30,12 +30,11 @@ public:
     Potion& operator=(Potion&& other) noexcept = default;
 
     void Use() const override;
-    void Describe() const override;
+    [[nodiscard]] std::string Describe() const override;
     [[nodiscard]] std::unique_ptr<BaseItem> Clone() const override;
     [[nodiscard]] std::string GetTypeName() const override;
 
-    // ISellable
-    [[nodiscard]] std::int32_t GetPrice() const override;
+    [[nodiscard]] Gold GetPrice() const override;
     [[nodiscard]] bool IsSold() const override;
     void Sell(std::string_view buyer) override;
 

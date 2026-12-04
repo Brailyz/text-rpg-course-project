@@ -1,6 +1,8 @@
 #pragma once
+#include <compare>
 #include <cstddef>
 #include <cstdint>
+#include <iosfwd>
 #include <memory>
 #include <string>
 
@@ -31,7 +33,7 @@ public:
     virtual void Use() const = 0;
     [[nodiscard]] virtual std::unique_ptr<BaseItem> Clone() const = 0;
     [[nodiscard]] virtual std::string GetTypeName() const = 0;
-    virtual void Describe() const;
+    [[nodiscard]] virtual std::string Describe() const;
 
     [[nodiscard]] std::string GetCategory() const
     {
@@ -49,5 +51,10 @@ public:
     [[nodiscard]] std::string GetShortDescription(std::size_t length) const;
     [[nodiscard]] bool HasSameName(const BaseItem& other) const;
 
+    [[nodiscard]] bool operator==(const BaseItem& other) const;
+    [[nodiscard]] std::strong_ordering operator<=>(const BaseItem& other) const;
+
     [[nodiscard]] static std::int32_t GetCreatedCount();
 };
+
+std::ostream& operator<<(std::ostream& out, const BaseItem& item);
