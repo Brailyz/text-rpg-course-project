@@ -1,13 +1,11 @@
 ﻿using System;
 
-namespace Lab04
+namespace Lab05
 {
-    internal abstract class BaseItem
+    internal abstract class BaseItem : IComparable<BaseItem>
     {
-        // генератор инвентарных номеров
         private static int _nextInventoryNumber = 1000;
 
-        // счетчик созданных объектов
         private static int _createdCount = 0;
 
         public string Name { get; }
@@ -21,7 +19,6 @@ namespace Lab04
             Name = name;
             Description = description;
             InventoryNumber = GenerateInventoryNumber();
-
             _createdCount++;
 
             Console.WriteLine($"Предмет {Name} создан (№{InventoryNumber}).");
@@ -36,7 +33,6 @@ namespace Lab04
             Console.WriteLine($"Предмет {Name} уничтожен сборщиком мусора.");
         }
 
-        // Статический метод
         public static int GetCreatedCount()
         {
             return _createdCount;
@@ -47,15 +43,18 @@ namespace Lab04
             return _nextInventoryNumber++;
         }
 
-        // Абстрактные методы
         public abstract void Use();
 
         public abstract BaseItem Clone();
 
-        // Обычный виртуальный метод
         public virtual string Describe()
         {
             return $"[{GetType().Name}] {Name} №{InventoryNumber}: {Description}";
+        }
+
+        public string GetCategory()
+        {
+            return "предмет";
         }
 
         public sealed override string ToString()
@@ -66,16 +65,23 @@ namespace Lab04
         protected BaseItem ShallowCopy()
         {
             var copy = (BaseItem)MemberwiseClone();
-
             copy.InventoryNumber = GenerateInventoryNumber();
             _createdCount++;
 
             Console.WriteLine($"Поверхностная копия предмета {Name} (№{copy.InventoryNumber}).");
-
             return copy;
         }
 
-        // Сравнение по содержимому
+        public int CompareTo(BaseItem other)
+        {
+            if (other is null)
+            {
+                return 1;
+            }
+
+            return string.Compare(Name, other.Name, StringComparison.CurrentCulture);
+        }
+
         public bool Equals(BaseItem other)
         {
             if (other is null)

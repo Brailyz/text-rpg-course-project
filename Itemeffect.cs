@@ -1,6 +1,6 @@
 ﻿using System;
 
-namespace Lab04
+namespace Lab05
 {
     internal class ItemEffect
     {
@@ -14,7 +14,6 @@ namespace Lab04
             Power = power;
         }
 
-        // Конструктор копирования
         public ItemEffect(ItemEffect other) : this(other.Name, other.Power)
         {
         }

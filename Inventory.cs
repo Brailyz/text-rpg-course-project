@@ -1,13 +1,12 @@
 ﻿using System;
 using System.Text;
-using ItemList = System.Collections.Generic.List<Lab04.BaseItem>;
+using ItemList = System.Collections.Generic.List<Lab05.BaseItem>;
 
-namespace Lab04
+namespace Lab05
 {
     internal class Inventory
     {
         private readonly Character _owner;
-
         private readonly ItemList _items;
 
         public Inventory(Character owner)
@@ -22,39 +21,43 @@ namespace Lab04
         {
             if (item == null)
             {
-                Console.WriteLine("Нельзя добавить пустой предмет.");
-                return;
+                throw new ArgumentNullException(nameof(item), "Нельзя добавить пустой предмет.");
             }
 
             if (HasItem(item))
             {
-                Console.WriteLine($"Нельзя добавить предмет снова: {item.Name}.");
-                return;
+                throw new DuplicateItemException(item.Name);
             }
 
             _items.Add(item);
-
             Console.WriteLine($"Предмет добавлен в инвентарь: {item.Name}");
         }
 
         public void RemoveItem(BaseItem item)
         {
-            if (_items.Remove(item))
+            if (item == null)
             {
-                Console.WriteLine($"Предмет {item.Name} удален из инвентаря.");
+                throw new ArgumentNullException(nameof(item), "Нельзя удалить пустой предмет.");
             }
-            else
+
+            if (!_items.Remove(item))
             {
-                Console.WriteLine("Предмета нет в инвентаре.");
+                throw new ItemNotInInventoryException(item.Name);
             }
+
+            Console.WriteLine($"Предмет {item.Name} удален из инвентаря.");
         }
 
         public void UseItem(BaseItem item)
         {
+            if (item == null)
+            {
+                throw new ArgumentNullException(nameof(item), "Нельзя использовать пустой предмет.");
+            }
+
             if (!HasItem(item))
             {
-                Console.WriteLine("Предмета нет в инвентаре.");
-                return;
+                throw new ItemNotInInventoryException(item.Name);
             }
 
             item.Use();
@@ -68,7 +71,6 @@ namespace Lab04
         public override string ToString()
         {
             var sb = new StringBuilder();
-
             sb.AppendLine($"Инвентарь персонажа {_owner.Name}. Предметов: {_items.Count}");
 
             foreach (BaseItem item in _items)
