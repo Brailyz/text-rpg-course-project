@@ -71,7 +71,7 @@ BaseItem& BaseItem::operator=(BaseItem&& other) noexcept
     return *this;
 }
 
-BaseItem::~BaseItem()
+BaseItem::~BaseItem() noexcept
 {
     std::cout << "[BaseItem] destructor: " << m_name << " #" << m_inventoryNumber << '\n';
 }
@@ -103,19 +103,16 @@ BaseItem& BaseItem::SetDescription(const std::string& description)
     return *this;
 }
 
-// Конкатенация
 std::string BaseItem::GetTitle() const
 {
     return "[" + GetTypeName() + "] " + m_name + " #" + std::to_string(m_inventoryNumber);
 }
 
-// Поиск 
 bool BaseItem::DescriptionContains(const std::string& word) const
 {
     return m_description.find(word) != std::string::npos;
 }
 
-// Выделение подстроки 
 std::string BaseItem::GetShortDescription(std::size_t length) const
 {
     if (m_description.size() <= length)
@@ -126,7 +123,6 @@ std::string BaseItem::GetShortDescription(std::size_t length) const
     return m_description.substr(0, length) + "...";
 }
 
-// Сравнение
 bool BaseItem::HasSameName(const BaseItem& other) const
 {
     return m_name.compare(other.m_name) == 0;

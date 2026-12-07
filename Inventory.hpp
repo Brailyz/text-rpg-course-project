@@ -11,7 +11,6 @@ class Inventory
 {
 private:
     const Character& m_owner;
-
     std::unique_ptr<std::shared_ptr<BaseItem>[]> m_items;
     std::int32_t m_size;
     std::int32_t m_capacity;
@@ -20,7 +19,7 @@ private:
 
 public:
     explicit Inventory(const Character& owner);
-    ~Inventory();
+    ~Inventory() noexcept;
 
     Inventory(const Inventory&) = delete;
     Inventory(Inventory&&) = delete;
@@ -30,9 +29,8 @@ public:
     void AddItem(const std::shared_ptr<BaseItem>& item);
 
     void RemoveItem(const BaseItem* item);
-    bool UseItem(const BaseItem* item) const;
+    void UseItem(const BaseItem* item) const;
 
     void ShowItems() const;
-
     [[nodiscard]] bool HasItem(const BaseItem* item) const;
 };
