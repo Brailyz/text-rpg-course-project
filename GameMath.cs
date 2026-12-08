@@ -1,7 +1,7 @@
 ﻿using System;
 using System.Numerics;
 
-namespace Lab06
+namespace Lab07
 {
     internal static class GameMath
     {
