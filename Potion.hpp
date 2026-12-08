@@ -40,4 +40,5 @@ public:
 
     void SetEffectPower(std::int32_t power);
     [[nodiscard]] long GetEffectUseCount() const;
+    [[nodiscard]] std::int32_t GetHealAmount() const;
 };
