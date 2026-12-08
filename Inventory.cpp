@@ -4,15 +4,28 @@
 #include "GameExceptions.hpp"
 #include "ISellable.hpp"
 
+#include <algorithm>
 #include <iostream>
+#include <iterator>
+#include <numeric>
+#include <ranges>
 #include <stdexcept>
-#include <utility>
+
+namespace
+{
+    [[nodiscard]] const ISellable* AsSellable(const std::shared_ptr<BaseItem>& item)
+    {
+        return dynamic_cast<const ISellable*>(item.get());
+    }
+
+    const auto isUnsold = [](const std::shared_ptr<BaseItem>& item) {
+        const auto* sellable = AsSellable(item);
+        return sellable != nullptr && !sellable->IsSold();
+        };
+}
 
 Inventory::Inventory(const Character& owner)
     : m_owner{ owner }
-    , m_items{ std::make_unique<std::shared_ptr<BaseItem>[]>(2) }
-    , m_size{ 0 }
-    , m_capacity{ 2 }
 {
     std::cout << "Inventory has been created\n";
 }
@@ -20,20 +33,6 @@ Inventory::Inventory(const Character& owner)
 Inventory::~Inventory() noexcept
 {
     std::cout << "Destroying inventory...\n";
-}
-
-void Inventory::Resize()
-{
-    const auto newCapacity = m_capacity * 2;
-    auto newItems = std::make_unique<std::shared_ptr<BaseItem>[]>(newCapacity);
-
-    for (std::int32_t i = 0; i < m_size; ++i)
-    {
-        newItems[i] = std::move(m_items[i]);
-    }
-
-    m_items = std::move(newItems);
-    m_capacity = newCapacity;
 }
 
 void Inventory::AddItem(const std::shared_ptr<BaseItem>& item)
@@ -48,13 +47,7 @@ void Inventory::AddItem(const std::shared_ptr<BaseItem>& item)
         throw DuplicateItemException{ item->GetName() };
     }
 
-    if (m_size >= m_capacity)
-    {
-        Resize();
-    }
-
-    m_items[m_size] = item;
-    ++m_size;
+    m_items.push_back(item);
 
     std::cout << "The item has been added to your inventory: " << item->GetName() << '\n';
 }
@@ -66,24 +59,18 @@ void Inventory::RemoveItem(const BaseItem* item)
         throw std::invalid_argument{ "Can't remove empty item" };
     }
 
-    for (std::int32_t i = 0; i < m_size; ++i)
+    const auto found = std::ranges::find_if(m_items, [item](const auto& owned) {
+        return owned.get() == item;
+        });
+
+    if (found == m_items.end())
     {
-        if (m_items[i].get() == item)
-        {
-            for (std::int32_t j = i; j < m_size - 1; ++j)
-            {
-                m_items[j] = m_items[j + 1];
-            }
-
-            m_items[m_size - 1].reset();
-            --m_size;
-
-            std::cout << "The item has been removed from the inventory.\n";
-            return;
-        }
+        throw ItemNotInInventoryException{ item->GetName() };
     }
 
-    throw ItemNotInInventoryException{ item->GetName() };
+    m_items.erase(found);
+
+    std::cout << "The item has been removed from the inventory.\n";
 }
 
 void Inventory::UseItem(const BaseItem* item) const
@@ -103,11 +90,11 @@ void Inventory::UseItem(const BaseItem* item) const
 
 void Inventory::ShowItems() const
 {
-    std::cout << m_owner.GetName() << "'s inventory, items: " << m_size << '\n';
+    std::cout << m_owner.GetName() << "'s inventory, items: " << m_items.size() << '\n';
 
-    for (std::int32_t i = 0; i < m_size; ++i)
+    for (const auto& item : m_items)
     {
-        std::cout << *m_items[i] << '\n';
+        std::cout << *item << '\n';
     }
 }
 
@@ -118,55 +105,70 @@ bool Inventory::HasItem(const BaseItem* item) const
         return false;
     }
 
-    for (std::int32_t i = 0; i < m_size; ++i)
-    {
-        if (m_items[i].get() == item)
-        {
-            return true;
-        }
-    }
-
-    return false;
+    return std::ranges::any_of(m_items, [item](const auto& owned) {
+        return owned.get() == item;
+        });
 }
+
 std::shared_ptr<BaseItem> Inventory::FindItem(std::string_view name) const
 {
-    for (std::int32_t i = 0; i < m_size; ++i)
-    {
-        if (m_items[i]->GetName() == name)
-        {
-            return m_items[i];
-        }
-    }
-
-    return nullptr;
+    return FindItemIf([name](const BaseItem& item) {
+        return item.GetName() == name;
+        });
 }
 
 std::shared_ptr<BaseItem> Inventory::FindItem(std::int32_t inventoryNumber) const
 {
-    for (std::int32_t i = 0; i < m_size; ++i)
+    return FindItemIf([inventoryNumber](const BaseItem& item) {
+        return item.GetInventoryNumber() == inventoryNumber;
+        });
+}
+
+std::vector<std::shared_ptr<BaseItem>> Inventory::GetUnsoldItems() const
+{
+    std::vector<std::shared_ptr<BaseItem>> unsold;
+    std::ranges::copy_if(m_items, std::back_inserter(unsold), isUnsold);
+    return unsold;
+}
+
+std::shared_ptr<BaseItem> Inventory::FindMostExpensive() const
+{
+    const auto unsold = GetUnsoldItems();
+
+    const auto best = std::ranges::max_element(unsold, [](const auto& left, const auto& right) {
+        return AsSellable(left)->GetPrice() < AsSellable(right)->GetPrice();
+        });
+
+    if (best == unsold.end())
     {
-        if (m_items[i]->GetInventoryNumber() == inventoryNumber)
-        {
-            return m_items[i];
-        }
+        return nullptr;
     }
 
-    return nullptr;
+    return *best;
 }
 
 Gold Inventory::GetSellableValue() const
 {
-    Gold total;
+    const auto priceOf = [](const std::shared_ptr<BaseItem>& item) {
+        return AsSellable(item)->GetPrice();
+        };
 
-    for (std::int32_t i = 0; i < m_size; ++i)
-    {
-        const auto* sellable = dynamic_cast<const ISellable*>(m_items[i].get());
+    auto prices = m_items | std::views::filter(isUnsold) | std::views::transform(priceOf);
 
-        if (sellable != nullptr && !sellable->IsSold())
-        {
-            total += sellable->GetPrice();
-        }
-    }
+    return std::accumulate(prices.begin(), prices.end(), Gold{});
+}
 
-    return total;
+void Inventory::SortByName()
+{
+    std::ranges::sort(m_items, [](const auto& left, const auto& right) {
+        return *left < *right;
+        });
+}
+
+std::size_t Inventory::RemoveSoldItems()
+{
+    return std::erase_if(m_items, [](const auto& item) {
+        const auto* sellable = AsSellable(item);
+        return sellable != nullptr && sellable->IsSold();
+        });
 }

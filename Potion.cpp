@@ -89,3 +89,7 @@ long Potion::GetEffectUseCount() const
 {
     return m_effect.use_count();
 }
+std::int32_t Potion::GetHealAmount() const
+{
+    return m_healAmount;
+}
