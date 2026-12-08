@@ -153,3 +153,7 @@ std::int32_t Weapon::GetEffectPower() const
 {
     return m_effect != nullptr ? m_effect->power : 0;
 }
+std::int32_t Weapon::GetDamage() const
+{
+    return m_damage;
+}

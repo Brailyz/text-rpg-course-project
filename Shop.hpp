@@ -3,52 +3,30 @@
 #include "Gold.hpp"
 #include "ISellable.hpp"
 
+#include <algorithm>
 #include <concepts>
-#include <cstdint>
+#include <cstddef>
 #include <iostream>
+#include <iterator>
 #include <memory>
+#include <numeric>
+#include <ranges>
 #include <stdexcept>
 #include <string>
 #include <string_view>
 #include <utility>
+#include <vector>
 
 template <typename T> requires std::derived_from<T, ISellable>
 class Shop
 {
 private:
     std::string m_name;
-    std::unique_ptr<std::unique_ptr<T>[]> m_items;
-    std::int32_t m_size;
-    std::int32_t m_capacity;
-
-    void Resize()
-    {
-        const auto newCapacity = m_capacity * 2;
-        auto newItems = std::make_unique<std::unique_ptr<T>[]>(newCapacity);
-
-        for (std::int32_t i = 0; i < m_size; ++i)
-        {
-            newItems[i] = std::move(m_items[i]);
-        }
-
-        m_items = std::move(newItems);
-        m_capacity = newCapacity;
-    }
-
-    void CheckIndex(std::int32_t index) const
-    {
-        if (index < 0 || index >= m_size)
-        {
-            throw std::out_of_range{ "Shop: index is out of range" };
-        }
-    }
+    std::vector<std::unique_ptr<T>> m_items{};
 
 public:
     explicit Shop(std::string_view name)
         : m_name{ name }
-        , m_items{ std::make_unique<std::unique_ptr<T>[]>(2) }
-        , m_size{ 0 }
-        , m_capacity{ 2 }
     {
         std::cout << "Shop has been created: " << m_name << '\n';
     }
@@ -68,9 +46,9 @@ public:
         return m_name;
     }
 
-    [[nodiscard]] std::int32_t Size() const
+    [[nodiscard]] std::size_t Size() const
     {
-        return m_size;
+        return m_items.size();
     }
 
     void Add(std::unique_ptr<T> item)
@@ -80,73 +58,80 @@ public:
             throw std::invalid_argument{ "Can't add empty item to the shop" };
         }
 
-        if (m_size >= m_capacity)
-        {
-            Resize();
-        }
-
-        m_items[m_size] = std::move(item);
-        ++m_size;
+        m_items.push_back(std::move(item));
     }
 
-    T& operator[](std::int32_t index)
+    T& operator[](std::size_t index)
     {
-        CheckIndex(index);
-        return *m_items[index];
+        return *m_items.at(index);
     }
 
-    [[nodiscard]] std::unique_ptr<T> ExtractAt(std::int32_t index)
+    [[nodiscard]] std::size_t CountUnsold() const
     {
-        CheckIndex(index);
-
-        auto item = std::move(m_items[index]);
-
-        for (std::int32_t i = index; i < m_size - 1; ++i)
-        {
-            m_items[i] = std::move(m_items[i + 1]);
-        }
-
-        --m_size;
-        return item;
-    }
-
-    [[nodiscard]] std::int32_t CountUnsold() const
-    {
-        std::int32_t count = 0;
-
-        for (std::int32_t i = 0; i < m_size; ++i)
-        {
-            if (!m_items[i]->IsSold())
-            {
-                ++count;
-            }
-        }
-
-        return count;
+        return static_cast<std::size_t>(std::ranges::count_if(m_items, [](const auto& item) {
+            return !item->IsSold();
+            }));
     }
 
     [[nodiscard]] Gold GetStockValue() const
     {
-        Gold total;
+        auto prices = m_items
+            | std::views::filter([](const auto& item) { return !item->IsSold(); })
+            | std::views::transform([](const auto& item) { return item->GetPrice(); });
 
-        for (std::int32_t i = 0; i < m_size; ++i)
-        {
-            if (!m_items[i]->IsSold())
-            {
-                total += m_items[i]->GetPrice();
-            }
-        }
-
-        return total;
+        return std::accumulate(prices.begin(), prices.end(), Gold{});
     }
 
-    void SellAt(std::int32_t index, std::string_view buyer)
+    void SellAt(std::size_t index, std::string_view buyer)
     {
-        CheckIndex(index);
-        m_items[index]->Sell(buyer);
+        m_items.at(index)->Sell(buyer);
     }
 
-    // шаблонный метод: свой параметр U, помимо T
+    void SortByPrice()
+    {
+        std::ranges::sort(m_items, [](const auto& left, const auto& right) {
+            return left->GetPrice() < right->GetPrice();
+            });
+    }
+
+    [[nodiscard]] const T* FindCheapest() const
+    {
+        auto unsold = m_items | std::views::filter([](const auto& item) { return !item->IsSold(); });
+
+        const auto cheapest = std::ranges::min_element(unsold, [](const auto& left, const auto& right) {
+            return left->GetPrice() < right->GetPrice();
+            });
+
+        return cheapest == unsold.end() ? nullptr : cheapest->get();
+    }
+
+    [[nodiscard]] const T* FindMostExpensive() const
+    {
+        auto unsold = m_items | std::views::filter([](const auto& item) { return !item->IsSold(); });
+
+        const auto priciest = std::ranges::max_element(unsold, [](const auto& left, const auto& right) {
+            return left->GetPrice() < right->GetPrice();
+            });
+
+        return priciest == unsold.end() ? nullptr : priciest->get();
+    }
+
+    std::size_t RemoveSold()
+    {
+        const auto removed = std::ranges::remove_if(m_items, [](const auto& item) {
+            return item->IsSold();
+            });
+
+        const auto count = static_cast<std::size_t>(std::ranges::distance(removed));
+        m_items.erase(removed.begin(), removed.end());
+        return count;
+    }
+
+    std::vector<std::unique_ptr<T>> ReleaseAll()
+    {
+        return std::exchange(m_items, {});
+    }
+
     template <typename U> requires std::derived_from<U, T>
     void TakeAll(Shop<U>& other)
     {
@@ -155,9 +140,6 @@ public:
             return;
         }
 
-        while (other.Size() > 0)
-        {
-            Add(other.ExtractAt(0));
-        }
+        std::ranges::move(other.ReleaseAll(), std::back_inserter(m_items));
     }
 };

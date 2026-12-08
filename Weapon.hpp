@@ -47,4 +47,5 @@ public:
 
     void SetEffectPower(std::int32_t power);
     [[nodiscard]] std::int32_t GetEffectPower() const;
+    [[nodiscard]] std::int32_t GetDamage() const;
 };

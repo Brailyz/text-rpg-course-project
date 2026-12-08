@@ -2,6 +2,7 @@
 
 #include "DamagePolicies.hpp"
 #include "GameExceptions.hpp"
+#include "Potion.hpp"
 
 #include <algorithm>
 #include <iostream>
@@ -39,6 +40,33 @@ std::int32_t Character::GetHealth() const
 std::int32_t Character::GetMaxHealth() const
 {
     return m_maxHealth;
+}
+
+Gold Character::GetGold() const
+{
+    return m_gold;
+}
+
+std::int32_t Character::GetExperience() const
+{
+    return m_experience;
+}
+
+void Character::AddGold(Gold amount)
+{
+    m_gold += amount;
+    std::cout << m_name << " receives " << amount << ", gold " << m_gold << '\n';
+}
+
+void Character::AddExperience(std::int32_t points)
+{
+    if (points < 0)
+    {
+        throw std::invalid_argument{ "Experience must not be negative" };
+    }
+
+    m_experience += points;
+    std::cout << m_name << " gains experience: +" << points << ", total " << m_experience << '\n';
 }
 
 void Character::TakeDamage(std::int32_t damage)
@@ -101,6 +129,29 @@ Gold Character::GetInventoryValue() const
     return m_inventory.GetSellableValue();
 }
 
+void Character::SortInventoryByName()
+{
+    m_inventory.SortByName();
+}
+
+std::shared_ptr<BaseItem> Character::FindMostExpensiveItem() const
+{
+    return m_inventory.FindMostExpensive();
+}
+
+std::size_t Character::RemoveSoldItems()
+{
+    return m_inventory.RemoveSoldItems();
+}
+
+std::shared_ptr<BaseItem> Character::FindUsefulPotion() const
+{
+    return m_inventory.FindItemIf([this](const BaseItem& item) {
+        const auto* potion = dynamic_cast<const Potion*>(&item);
+        return potion != nullptr && potion->GetHealAmount() <= m_maxHealth - m_health;
+        });
+}
+
 void Character::ShowLastUsedItem() const
 {
     if (const auto item = m_lastUsedItem.lock())
@@ -122,4 +173,5 @@ void Character::ShowInfo() const
 {
     std::cout << "Character: " << m_name << '\n';
     std::cout << "Health: " << m_health << '/' << m_maxHealth << '\n';
+    std::cout << "Gold: " << m_gold << ", experience: " << m_experience << '\n';
 }

@@ -51,3 +51,11 @@ public:
         : std::runtime_error{ "Item cannot be sold: " + itemName }
     {}
 };
+
+class DeadCharacterException : public std::logic_error
+{
+public:
+    explicit DeadCharacterException(const std::string& name)
+        : std::logic_error{ "Defeated character can't act: " + name }
+    {}
+};
