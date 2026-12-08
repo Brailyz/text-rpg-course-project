@@ -1,12 +1,16 @@
-﻿using System.Text;
-using ItemList = System.Collections.Generic.List<Lab06.BaseItem>;
+﻿using System;
+using System.Linq;
+using System.Text;
+using ItemList = System.Collections.Generic.List<Lab07.BaseItem>;
 
-namespace Lab06
+namespace Lab07
 {
     internal class Inventory
     {
         private readonly Character _owner;
         private readonly ItemList _items;
+
+        private static readonly Func<BaseItem, bool> IsUnsold = item => item is ISellable sellable && !sellable.IsSold;
 
         public Inventory(Character owner)
         {
@@ -64,43 +68,49 @@ namespace Lab06
 
         public BaseItem FindItem(string name)
         {
-            foreach (BaseItem item in _items)
-            {
-                if (item.Name == name)
-                {
-                    return item;
-                }
-            }
-
-            return null;
+            return FindItemIf(item => item.Name == name);
         }
 
         public BaseItem FindItem(int inventoryNumber)
         {
-            foreach (BaseItem item in _items)
-            {
-                if (item.InventoryNumber == inventoryNumber)
-                {
-                    return item;
-                }
-            }
-
-            return null;
+            return FindItemIf(item => item.InventoryNumber == inventoryNumber);
         }
 
-        public Gold GetSellableValue()
+        public BaseItem FindItemIf(Predicate<BaseItem> predicate)
         {
-            Gold total = Gold.Zero;
-
-            foreach (BaseItem item in _items)
+            if (predicate == null)
             {
-                if (item is ISellable sellable && !sellable.IsSold)
-                {
-                    total += sellable.Price;
-                }
+                throw new ArgumentNullException(nameof(predicate));
             }
 
-            return total;
+            return _items.Find(predicate);
+        }
+        public ItemList GetUnsoldItems()
+        {
+            return _items.Where(IsUnsold).ToList();
+        }
+
+        public BaseItem FindMostExpensive()
+        {
+            return GetUnsoldItems().MaxBy(item => ((ISellable)item).Price);
+        }
+        public Gold GetSellableValue()
+        {
+            return _items
+                .Where(IsUnsold)
+                .Select(item => ((ISellable)item).Price)
+                .Aggregate(Gold.Zero, (sum, price) => sum + price);
+        }
+
+        public void SortByName()
+        {
+            _items.Sort((left, right) =>
+                string.Compare(left.Name, right.Name, StringComparison.CurrentCulture));
+        }
+
+        public int RemoveSoldItems()
+        {
+            return _items.RemoveAll(item => item is ISellable sellable && sellable.IsSold);
         }
 
         private bool HasItem(BaseItem item)

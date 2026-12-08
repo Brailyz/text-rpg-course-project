@@ -1,6 +1,6 @@
 ﻿using System;
 
-namespace Lab06
+namespace Lab07
 {
     internal class Character
     {
@@ -12,6 +12,10 @@ namespace Lab06
         public int MaxHealth { get; }
 
         public int Health { get; private set; }
+
+        public Gold Gold { get; private set; }
+
+        public int Experience { get; private set; }
 
         public IDamagePolicy Policy
         {
@@ -32,6 +36,23 @@ namespace Lab06
 
             Console.WriteLine($"Персонаж {Name} создан.");
             _inventory = new Inventory(this);
+        }
+
+        public void AddGold(Gold amount)
+        {
+            Gold += amount;
+            Console.WriteLine($"{Name} получает {amount}, золота всего: {Gold}.");
+        }
+
+        public void AddExperience(int points)
+        {
+            if (points < 0)
+            {
+                throw new ArgumentOutOfRangeException(nameof(points), "Опыт не может быть отрицательным.");
+            }
+
+            Experience += points;
+            Console.WriteLine($"{Name} получает опыт: +{points}, всего {Experience}.");
         }
 
         public void TakeDamage(int damage)
@@ -72,6 +93,26 @@ namespace Lab06
             return _inventory.FindItem(inventoryNumber);
         }
 
+        public void SortInventoryByName()
+        {
+            _inventory.SortByName();
+        }
+
+        public BaseItem FindMostExpensiveItem()
+        {
+            return _inventory.FindMostExpensive();
+        }
+
+        public int RemoveSoldItems()
+        {
+            return _inventory.RemoveSoldItems();
+        }
+
+        public BaseItem FindUsefulPotion()
+        {
+            return _inventory.FindItemIf(item => item is Potion potion && potion.HealAmount <= MaxHealth - Health);
+        }
+
         public Gold GetInventoryValue()
         {
             return _inventory.GetSellableValue();
@@ -79,7 +120,7 @@ namespace Lab06
 
         public override string ToString()
         {
-            return $"Персонаж: {Name}, Здоровье: {Health}/{MaxHealth}";
+            return $"Персонаж: {Name}, Здоровье: {Health}/{MaxHealth}, Золото: {Gold}, Опыт: {Experience}";
         }
 
         public string GetInventoryInfo()

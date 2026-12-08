@@ -1,6 +1,6 @@
 ﻿using System;
 
-namespace Lab06
+namespace Lab07
 {
     internal class GameRuleException : Exception
     {
@@ -53,6 +53,14 @@ namespace Lab06
     {
         public NotSellableException(string itemName)
             : base($"Предмет нельзя продать: {itemName}.")
+        {
+        }
+    }
+
+    internal sealed class DeadCharacterException : GameRuleException
+    {
+        public DeadCharacterException(string name)
+            : base($"Побеждённый персонаж не может действовать: {name}.")
         {
         }
     }
