@@ -1,75 +1,51 @@
-﻿using System;
+using System;
 
-namespace Lab05
+namespace TextRpg
 {
-    internal class Character
+    public abstract class Character : IDescribable
     {
-        private readonly Inventory _inventory;
-        private IDamagePolicy _policy = new NoProtection();  
-
         public string Name { get; }
-
-        public int MaxHealth { get; }
-
         public int Health { get; private set; }
+        public int MaxHealth { get; private set; }
+        public bool IsAlive => Health > 0;
 
-        public IDamagePolicy Policy
+        protected Character(string name, int maxHealth)
         {
-            get => _policy;
-            set => _policy = value ?? throw new ArgumentNullException(nameof(value));
-        }
-
-        public Character(string name, int health, int maxHealth)
-        {
-            if (maxHealth <= 0 || health <= 0 || health > maxHealth)
-            {
-                throw new InvalidHealthException(health, maxHealth);
-            }
-
             Name = name;
+            Health = maxHealth;
             MaxHealth = maxHealth;
-            Health = health;
-
-            Console.WriteLine($"Персонаж {Name} создан.");
-            _inventory = new Inventory(this);
         }
 
-        public void TakeDamage(int damage)
+        protected virtual int AbsorbDamage(int amount) => amount;
+
+        protected void EnsureAlive()
         {
-            if (damage < 0)
+            if (!IsAlive)
             {
-                throw new InvalidDamageException(damage);
+                throw new GameException($"{Name} не может действовать: персонаж мёртв.");
             }
-
-            int realDamage = _policy.Reduce(damage);
-            Health = Math.Max(0, Health - realDamage);
-
-            Console.WriteLine($"{Name} получает урон: {damage} -> {realDamage} ({_policy.Name}), здоровье {Health}.");
         }
 
-        public void AddItem(BaseItem item)
+        protected void RaiseMaxHealth(int bonus)
         {
-            _inventory.AddItem(item);
+            MaxHealth += bonus;
+            Health += bonus;
         }
 
-        public void RemoveItem(BaseItem item)
+        public int TakeDamage(int amount)
         {
-            _inventory.RemoveItem(item);
+            int dealt = Math.Clamp(AbsorbDamage(amount), 0, Health);
+            Health -= dealt;
+            return dealt;
         }
 
-        public void UseItem(BaseItem item)
+        public void Heal(int amount)
         {
-            _inventory.UseItem(item);
+            EnsureAlive();
+            Health = Math.Min(MaxHealth, Health + Math.Max(0, amount));
         }
 
-        public override string ToString()
-        {
-            return $"Персонаж: {Name}, Здоровье: {Health}/{MaxHealth}";
-        }
-
-        public string GetInventoryInfo()
-        {
-            return _inventory.ToString();
-        }
+        public virtual string Describe() => $"{Name} [здоровье {Health}/{MaxHealth}]";
+        public override string ToString() => Describe();
     }
 }

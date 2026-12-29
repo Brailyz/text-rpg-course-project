@@ -1,53 +1,22 @@
 #pragma once
-
-#include <cstdint>
 #include <stdexcept>
 #include <string>
 
-class InvalidHealthException : public std::logic_error
+class GameException : public std::runtime_error
 {
 public:
-    InvalidHealthException(std::int32_t health, std::int32_t maxHealth)
-        : std::logic_error{ "Invalid health: " + std::to_string(health) + '/' + std::to_string(maxHealth) }
-    {}
+    explicit GameException(const std::string& message) : std::runtime_error{ message } {}
 };
 
-class InvalidDamageException : public std::logic_error
+class ItemNotOwnedError : public GameException
 {
 public:
-    explicit InvalidDamageException(std::int32_t damage)
-        : std::logic_error{ "Damage must not be negative: " + std::to_string(damage) }
-    {}
+    ItemNotOwnedError() : GameException{ "У героя нет этого предмета." } {}
 };
 
-class DuplicateItemException : public std::runtime_error
+class RequirementError : public GameException
 {
 public:
-    explicit DuplicateItemException(const std::string& itemName)
-        : std::runtime_error{ "Item is already in the inventory: " + itemName }
-    {}
-};
-
-class ItemNotInInventoryException : public std::runtime_error
-{
-public:
-    explicit ItemNotInInventoryException(const std::string& itemName)
-        : std::runtime_error{ "Item is not in the inventory: " + itemName }
-    {}
-};
-
-class ItemAlreadySoldException : public std::runtime_error
-{
-public:
-    explicit ItemAlreadySoldException(const std::string& itemName)
-        : std::runtime_error{ "Item is already sold: " + itemName }
-    {}
-};
-
-class NotSellableException : public std::runtime_error
-{
-public:
-    explicit NotSellableException(const std::string& itemName)
-        : std::runtime_error{ "Item cannot be sold: " + itemName }
-    {}
+    RequirementError(const std::string& item, int experience)
+        : GameException{ "«" + item + "»: требуется опыт " + std::to_string(experience) + "." } {}
 };
