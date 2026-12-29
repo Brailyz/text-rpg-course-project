@@ -1,73 +1,14 @@
-﻿
-using Lab05;
-using System;
-using System.Xml.Linq;
-
-namespace Lab05
+namespace TextRpg
 {
-    internal class Weapon : BaseItem, ISellable
+    public sealed class Weapon : BaseItem
     {
-        private const int PricePerDamage = 10;
+        private readonly int _damage;
 
-        public int Damage { get; }
+        public Weapon(string name, int damage, int requiredExperience = 0)
+            : base(name, requiredExperience) => _damage = damage;
 
-        public ItemEffect Effect { get; }
-
-        public bool IsSold { get; private set; }
-
-        public int Price => Damage * PricePerDamage;
-
-        public Weapon(string name, string description, int damage, ItemEffect effect)
-            : base(name, description)
-        {
-            Damage = damage < 0 ? 0 : damage;
-            Effect = effect ?? new ItemEffect("Нет", 0);
-
-            Console.WriteLine($"Оружие {Name} готово: урон {Damage}.");
-        }
-
-        public Weapon(Weapon other) : base(other)
-        {
-            Damage = other.Damage;
-            Effect = new ItemEffect(other.Effect);
-        }
-
-        public override void Use()
-        {
-            Console.WriteLine($"Удар: {Name}, урон {Damage} (+{Effect.Power} {Effect.Name}).");
-        }
-
-        public override BaseItem Clone()
-        {
-            return new Weapon(this);
-        }
-
-        public override string Describe()
-        {
-            return base.Describe() + $", урон: {Damage}, эффект: {Effect}";
-        }
-
-        public new string GetCategory()
-        {
-            return "оружие";
-        }
-
-        public void Sell(string buyer)
-        {
-            // проверка до изменения состояния
-            if (IsSold)
-            {
-                throw new ItemAlreadySoldException(Name);
-            }
-
-            IsSold = true;
-            Console.WriteLine($"{Name} продан покупателю {buyer} за {Price} золота.");
-        }
-
-        public Weapon SetEffectPower(int power)
-        {
-            Effect.Power = power;
-            return this;
-        }
+        public override void Use(Hero hero) => hero.EquipWeapon(this);
+        public int CalculateDamage(int baseDamage) => baseDamage + _damage;
+        public override string Describe() => $"{Name} (оружие, урон +{_damage})";
     }
 }

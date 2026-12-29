@@ -1,62 +1,26 @@
-﻿using Lab05;
 using System;
-using System.Xml.Linq;
 
-namespace Lab05
+namespace TextRpg
 {
-    internal sealed class Potion : BaseItem, ISellable
+    public sealed class Potion : BaseItem
     {
-        private const int PricePerHeal = 2;
+        private readonly int _healAmount;
+        private bool _isUsed;
 
-        public int HealAmount { get; private set; }
+        public override bool IsConsumed => _isUsed;
 
-        public ItemEffect Effect { get; }
+        public Potion(string name, int healAmount) : base(name) => _healAmount = healAmount;
 
-        public bool IsSold { get; private set; }
-
-        public int Price => HealAmount * PricePerHeal;
-
-        public Potion(string name, string description, int healAmount, ItemEffect effect)
-            : base(name, description)
+        public override void Use(Hero hero)
         {
-            HealAmount = healAmount < 0 ? 0 : healAmount;
-            Effect = effect ?? new ItemEffect("Нет", 0);
-
-            Console.WriteLine($"Зелье {Name} готово: лечит {HealAmount}.");
-        }
-
-        public override void Use()
-        {
-            Console.WriteLine($"Зелье {Name} выпито: +{HealAmount} здоровья.");
-        }
-
-        public override BaseItem Clone()
-        {
-            var copy = (Potion)ShallowCopy();
-            copy.IsSold = false; 
-            return copy;
-        }
-
-        public override string Describe()
-        {
-            return $"Зелье {Name} №{InventoryNumber}: лечит {HealAmount}, эффект: {Effect}";
-        }
-
-        public void Sell(string buyer)
-        {
-            if (IsSold)
+            if (_isUsed)
             {
-                throw new ItemAlreadySoldException(Name);
+                throw new GameException("Зелье уже израсходовано.");
             }
-
-            IsSold = true;
-            Console.WriteLine($"{Name} продан покупателю {buyer} за {Price} золота.");
+            hero.Heal(_healAmount);
+            _isUsed = true;
         }
 
-        public void Dilute()
-        {
-            Description += " (разбавлено)";
-            HealAmount /= 2;
-        }
+        public override string Describe() => $"{Name} (зелье, лечит {_healAmount})";
     }
 }
